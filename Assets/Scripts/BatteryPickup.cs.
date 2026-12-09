@@ -1,0 +1,24 @@
+using UnityEngine;
+
+public class BatteryPickup : MonoBehaviour
+{
+    public FlashlightBattery flashlightBattery;
+
+    private bool collected = false;
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (collected || !other.CompareTag("Player"))
+            return;
+
+        if (flashlightBattery != null)
+        {
+            flashlightBattery.RechargeBattery();
+
+            collected = true;
+            gameObject.SetActive(false);
+
+            Debug.Log("BATERAI SENTER BERHASIL DIISI!");
+        }
+    }
+}
