@@ -7,27 +7,30 @@ public class UnknownHearingSystem : MonoBehaviour
     [Header("References")]
     public NavMeshAgent agent;
     public UnknownAIConfiguration config;
+    public UnknownAIManager aiManager;
 
     [Header("Hearing")]
     public float investigationSpeed = 2.5f;
     public float arrivalDistance = 1f;
 
-    private Vector3 soundPosition;
     private bool investigating;
 
     public void HearSound(
         Vector3 position,
         float soundStrength)
     {
-        if (agent == null || config == null)
+        if (agent == null ||
+            config == null ||
+            !agent.isOnNavMesh)
             return;
 
-        if (!agent.isOnNavMesh)
-            return;
+        soundStrength = Mathf.Clamp01(soundStrength);
 
-        soundStrength = Mathf.Clamp(
-            soundStrength, 0f, 1f
-        );
+        float hearingRange =
+            aiManager != null &&
+            aiManager.Runtime != null
+                ? aiManager.Runtime.hearingRange
+                : config.hearingRange;
 
         float distance = Vector3.Distance(
             transform.position,
@@ -35,28 +38,25 @@ public class UnknownHearingSystem : MonoBehaviour
         );
 
         float effectiveRange =
-            config.hearingRange * soundStrength;
+            hearingRange * soundStrength;
 
         if (soundStrength <= 0f ||
             distance > effectiveRange)
             return;
 
-        soundPosition = position;
         investigating = true;
 
         agent.speed = investigationSpeed;
         agent.isStopped = false;
 
-        bool pathFound = agent.SetDestination(
-            soundPosition
-        );
-
-        if (!pathFound)
+        if (!agent.SetDestination(position))
         {
             investigating = false;
+
             Debug.LogWarning(
                 "THE UNKNOWN could not find a path to the sound."
             );
+
             return;
         }
 
@@ -70,15 +70,15 @@ public class UnknownHearingSystem : MonoBehaviour
         if (!investigating || agent == null)
             return;
 
-        if (!agent.isOnNavMesh || !agent.hasPath &&
-            !agent.pathPending)
+        if (!agent.isOnNavMesh)
         {
             investigating = false;
             return;
         }
 
         if (!agent.pathPending &&
-            agent.remainingDistance <= arrivalDistance)
+            (!agent.hasPath ||
+             agent.remainingDistance <= arrivalDistance))
         {
             investigating = false;
         }
@@ -94,8 +94,6 @@ public class UnknownHearingSystem : MonoBehaviour
         investigating = false;
 
         if (agent != null && agent.isOnNavMesh)
-        {
             agent.ResetPath();
-        }
     }
 }
