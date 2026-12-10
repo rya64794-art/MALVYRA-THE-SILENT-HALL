@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 public class UnknownVisionSystem : MonoBehaviour
@@ -30,11 +31,15 @@ public class UnknownVisionSystem : MonoBehaviour
         CanSeePlayer = false;
 
         if (player == null ||
-            !player.gameObject.activeInHierarchy ||
-            config == null)
+            !player.gameObject.activeInHierarchy)
             return;
 
         if (HidingController.IsPlayerHidden)
+            return;
+
+        if ((aiManager == null ||
+             aiManager.Runtime == null) &&
+            config == null)
             return;
 
         Vector3 origin =
@@ -81,4 +86,3 @@ public class UnknownVisionSystem : MonoBehaviour
         return LastSeenPosition;
     }
 }
-
