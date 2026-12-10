@@ -32,9 +32,7 @@ public class UnknownAIManager : MonoBehaviour
 
         if (agent == null)
         {
-            Debug.LogError(
-                "THE UNKNOWN requires a NavMeshAgent."
-            );
+            Debug.LogError("THE UNKNOWN requires a NavMeshAgent.");
             enabled = false;
             return;
         }
@@ -50,10 +48,10 @@ public class UnknownAIManager : MonoBehaviour
 
         if (vision != null && vision.CanSeePlayer)
         {
-            lastKnownPosition =
-                vision.GetLastSeenPosition();
+            lastKnownPosition = vision.GetLastSeenPosition();
 
-            ChangeState(AIState.Chase);
+            if (CurrentState != AIState.Chase)
+                ChangeState(AIState.Chase);
         }
 
         switch (CurrentState)
@@ -101,9 +99,7 @@ public class UnknownAIManager : MonoBehaviour
 
             case AIState.Investigate:
                 if (hearing != null)
-                    hearing.HearSound(
-                        lastKnownPosition, 1f
-                    );
+                    hearing.HearSound(lastKnownPosition, 1f);
                 break;
         }
     }
@@ -143,11 +139,8 @@ public class UnknownAIManager : MonoBehaviour
 
     private void UpdateInvestigate()
     {
-        if (hearing == null ||
-            !hearing.IsInvestigating())
-        {
+        if (hearing == null || !hearing.IsInvestigating())
             ChangeState(AIState.Patrol);
-        }
     }
 
     public void HearPlayerSound(
@@ -160,6 +153,10 @@ public class UnknownAIManager : MonoBehaviour
             return;
 
         lastKnownPosition = position;
-        ChangeState(AIState.Investigate);
+
+        if (CurrentState != AIState.Investigate)
+            ChangeState(AIState.Investigate);
+
+        hearing.HearSound(position, strength);
     }
 }
