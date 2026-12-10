@@ -54,10 +54,10 @@ public class UnknownSearchSystem : MonoBehaviour
 
     private void Update()
     {
-        if (!searching || agent == null)
+        if (!searching)
             return;
 
-        if (!agent.isOnNavMesh)
+        if (agent == null || !agent.isOnNavMesh)
         {
             StopSearch();
             return;
@@ -92,10 +92,11 @@ public class UnknownSearchSystem : MonoBehaviour
         if (agent == null || !agent.isOnNavMesh)
             return;
 
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 10; i++)
         {
             Vector2 randomPoint =
-                Random.insideUnitCircle * searchRadius;
+                Random.insideUnitCircle *
+                Mathf.Max(0.5f, searchRadius);
 
             Vector3 target = searchCenter +
                 new Vector3(
@@ -107,18 +108,21 @@ public class UnknownSearchSystem : MonoBehaviour
             if (NavMesh.SamplePosition(
                 target,
                 out NavMeshHit hit,
-                searchRadius,
+                Mathf.Max(1f, searchRadius),
                 NavMesh.AllAreas))
             {
                 if (agent.SetDestination(hit.position))
                 {
-                    intervalTimer = searchInterval;
+                    intervalTimer =
+                        Mathf.Max(0.2f, searchInterval);
+
                     return;
                 }
             }
         }
 
-        intervalTimer = searchInterval;
+        intervalTimer =
+            Mathf.Max(0.2f, searchInterval);
     }
 
     public void StopSearch()
