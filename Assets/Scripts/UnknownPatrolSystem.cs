@@ -1,3 +1,4 @@
+
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -12,6 +13,7 @@ public class UnknownPatrolSystem : MonoBehaviour
 
     [Header("Settings")]
     public float waitTime = 3f;
+    public float arrivalDistance = 0.5f;
 
     private int currentPoint;
     private float waitTimer;
@@ -21,12 +23,15 @@ public class UnknownPatrolSystem : MonoBehaviour
     public void StartPatrol()
     {
         if (agent == null ||
+            !agent.isOnNavMesh ||
             patrolPoints == null ||
             patrolPoints.Length == 0)
             return;
 
         patrolling = true;
         waiting = false;
+
+        agent.isStopped = false;
 
         agent.speed = config != null
             ? config.patrolSpeed
@@ -39,6 +44,12 @@ public class UnknownPatrolSystem : MonoBehaviour
     {
         if (!patrolling || agent == null)
             return;
+
+        if (!agent.isOnNavMesh)
+        {
+            StopPatrol();
+            return;
+        }
 
         if (waiting)
         {
@@ -54,7 +65,8 @@ public class UnknownPatrolSystem : MonoBehaviour
         }
 
         if (!agent.pathPending &&
-            agent.remainingDistance <= 0.5f)
+            (!agent.hasPath ||
+             agent.remainingDistance <= arrivalDistance))
         {
             waiting = true;
             waitTimer = waitTime;
@@ -63,16 +75,35 @@ public class UnknownPatrolSystem : MonoBehaviour
 
     private void MoveToNextPoint()
     {
-        if (patrolPoints.Length == 0)
+        if (patrolPoints == null ||
+            patrolPoints.Length == 0 ||
+            agent == null ||
+            !agent.isOnNavMesh)
             return;
 
-        Transform point = patrolPoints[currentPoint];
+        int checkedPoints = 0;
 
-        if (point != null)
-            agent.SetDestination(point.position);
+        while (checkedPoints < patrolPoints.Length)
+        {
+            Transform point = patrolPoints[currentPoint];
 
-        currentPoint =
-            (currentPoint + 1) % patrolPoints.Length;
+            currentPoint =
+                (currentPoint + 1) % patrolPoints.Length;
+
+            checkedPoints++;
+
+            if (point == null)
+                continue;
+
+            if (agent.SetDestination(point.position))
+                return;
+        }
+
+        Debug.LogWarning(
+            "THE UNKNOWN has no valid patrol destination."
+        );
+
+        StopPatrol();
     }
 
     public void StopPatrol()
@@ -80,7 +111,7 @@ public class UnknownPatrolSystem : MonoBehaviour
         patrolling = false;
         waiting = false;
 
-        if (agent != null)
+        if (agent != null && agent.isOnNavMesh)
             agent.ResetPath();
     }
 
@@ -89,4 +120,3 @@ public class UnknownPatrolSystem : MonoBehaviour
         return patrolling;
     }
 }
-
