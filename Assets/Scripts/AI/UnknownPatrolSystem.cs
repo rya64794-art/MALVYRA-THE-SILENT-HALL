@@ -27,7 +27,12 @@ public class UnknownPatrolSystem : MonoBehaviour
             !agent.isOnNavMesh ||
             patrolPoints == null ||
             patrolPoints.Length == 0)
+        {
+            Debug.LogWarning(
+                "THE UNKNOWN cannot start patrol. Check its references and patrol points."
+            );
             return;
+        }
 
         patrolling = true;
         waiting = false;
@@ -68,11 +73,16 @@ public class UnknownPatrolSystem : MonoBehaviour
         }
 
         if (!agent.pathPending &&
-            (!agent.hasPath ||
-             agent.remainingDistance <= arrivalDistance))
+            agent.hasPath &&
+            agent.remainingDistance <= arrivalDistance)
         {
             waiting = true;
-            waitTimer = waitTime;
+            waitTimer = Mathf.Max(0f, waitTime);
+        }
+        else if (!agent.pathPending &&
+                 !agent.hasPath)
+        {
+            MoveToNextPoint();
         }
     }
 
