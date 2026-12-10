@@ -172,7 +172,9 @@ public class UnknownAIManager : MonoBehaviour
             vision.player != null)
         {
             lastKnownPosition = vision.player.position;
-            agent.SetDestination(lastKnownPosition);
+
+            if (agent != null && agent.isOnNavMesh)
+                agent.SetDestination(lastKnownPosition);
         }
         else
         {
@@ -198,7 +200,24 @@ public class UnknownAIManager : MonoBehaviour
     {
         if (!initialized ||
             hearing == null ||
+            agent == null ||
+            !agent.isOnNavMesh ||
             CurrentState == AIState.Chase)
+            return;
+
+        strength = Mathf.Clamp01(strength);
+
+        float hearingRange = Runtime != null
+            ? Runtime.hearingRange
+            : (config != null ? config.hearingRange : 0f);
+
+        float distance = Vector3.Distance(
+            hearing.transform.position,
+            position
+        );
+
+        if (strength <= 0f ||
+            distance > hearingRange * strength)
             return;
 
         lastKnownPosition = position;
@@ -207,5 +226,8 @@ public class UnknownAIManager : MonoBehaviour
             ChangeState(AIState.Investigate);
 
         hearing.HearSound(position, strength);
+
+        if (!hearing.IsInvestigating())
+            ChangeState(AIState.Patrol);
     }
 }
