@@ -8,7 +8,7 @@ public class HidingController : MonoBehaviour
     public Transform hidingPoint;
     public GameObject hidingPanel;
 
-    public static bool IsPlayerHidden = false;
+    public static bool IsPlayerHidden { get; private set; }
 
     private Vector3 previousPosition;
     private Quaternion previousRotation;
@@ -59,16 +59,13 @@ public class HidingController : MonoBehaviour
 
         if (characterController != null)
         {
-            characterWasEnabled =
-                characterController.enabled;
-
+            characterWasEnabled = characterController.enabled;
             characterController.enabled = false;
         }
 
         if (playerController != null)
         {
-            playerControllerWasEnabled =
-                playerController.enabled;
+            playerControllerWasEnabled = playerController.enabled;
 
             playerController.sprintButtonHeld = false;
             playerController.crouchButtonHeld = false;
@@ -119,16 +116,28 @@ public class HidingController : MonoBehaviour
         if (playerController != null)
             playerController.enabled = playerControllerWasEnabled;
 
-        if (staminaController != null)
-            staminaController.enabled = staminaWasEnabled;
-
         if (noiseController != null)
             noiseController.enabled = noiseWasEnabled;
+
+        if (staminaController != null)
+            staminaController.enabled = staminaWasEnabled;
 
         hiding = false;
         IsPlayerHidden = false;
 
         if (hidingPanel != null)
             hidingPanel.SetActive(false);
+    }
+
+    private void OnDisable()
+    {
+        if (hiding)
+            ExitHide();
+    }
+
+    private void OnDestroy()
+    {
+        if (hiding)
+            ExitHide();
     }
 }
