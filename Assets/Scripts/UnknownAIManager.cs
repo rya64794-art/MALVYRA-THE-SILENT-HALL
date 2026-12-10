@@ -30,9 +30,12 @@ public class UnknownAIManager : MonoBehaviour
         if (agent == null)
             agent = GetComponent<NavMeshAgent>();
 
-        if (agent == null)
+        if (agent == null || !agent.isOnNavMesh)
         {
-            Debug.LogError("THE UNKNOWN requires a NavMeshAgent.");
+            Debug.LogError(
+                "THE UNKNOWN requires a NavMeshAgent on a NavMesh."
+            );
+
             enabled = false;
             return;
         }
@@ -79,6 +82,11 @@ public class UnknownAIManager : MonoBehaviour
 
         CurrentState = newState;
 
+        if (agent == null || !agent.isOnNavMesh)
+            return;
+
+        agent.isStopped = false;
+
         switch (newState)
         {
             case AIState.Patrol:
@@ -98,8 +106,7 @@ public class UnknownAIManager : MonoBehaviour
                 break;
 
             case AIState.Investigate:
-                if (hearing != null)
-                    hearing.HearSound(lastKnownPosition, 1f);
+                // HearPlayerSound handles the sound destination.
                 break;
         }
     }
