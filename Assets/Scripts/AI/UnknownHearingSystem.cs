@@ -10,8 +10,14 @@ public class UnknownHearingSystem : MonoBehaviour
     public UnknownAIManager aiManager;
 
     [Header("Hearing")]
+    [Min(0.1f)]
     public float investigationSpeed = 2.5f;
+
+    [Min(0.1f)]
     public float arrivalDistance = 1f;
+
+    [Min(0.5f)]
+    public float sampleRadius = 2f;
 
     private bool investigating;
     private Vector3 soundPosition;
@@ -51,7 +57,7 @@ public class UnknownHearingSystem : MonoBehaviour
         if (!NavMesh.SamplePosition(
             position,
             out NavMeshHit hit,
-            2f,
+            Mathf.Max(0.5f, sampleRadius),
             NavMesh.AllAreas))
             return;
 
@@ -61,11 +67,17 @@ public class UnknownHearingSystem : MonoBehaviour
             ? aiManager.Runtime.patrolSpeed
             : config.patrolSpeed;
 
+        float difficultyScale = 1f;
+
+        if (hasRuntime && config.patrolSpeed > 0.01f)
+        {
+            difficultyScale =
+                patrolSpeed / config.patrolSpeed;
+        }
+
         agent.speed = Mathf.Max(
             0.1f,
-            investigationSpeed > 0f
-                ? investigationSpeed
-                : patrolSpeed
+            investigationSpeed * difficultyScale
         );
 
         agent.isStopped = false;
