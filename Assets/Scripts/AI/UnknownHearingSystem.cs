@@ -19,18 +19,21 @@ public class UnknownHearingSystem : MonoBehaviour
         Vector3 position,
         float soundStrength)
     {
-        if (agent == null ||
-            config == null ||
-            !agent.isOnNavMesh)
+        if (agent == null || !agent.isOnNavMesh)
+            return;
+
+        bool hasRuntime =
+            aiManager != null &&
+            aiManager.Runtime != null;
+
+        if (!hasRuntime && config == null)
             return;
 
         soundStrength = Mathf.Clamp01(soundStrength);
 
-        float hearingRange =
-            aiManager != null &&
-            aiManager.Runtime != null
-                ? aiManager.Runtime.hearingRange
-                : config.hearingRange;
+        float hearingRange = hasRuntime
+            ? aiManager.Runtime.hearingRange
+            : config.hearingRange;
 
         float distance = Vector3.Distance(
             transform.position,
@@ -44,25 +47,24 @@ public class UnknownHearingSystem : MonoBehaviour
             distance > effectiveRange)
             return;
 
-        investigating = true;
+        float patrolSpeed = hasRuntime
+            ? aiManager.Runtime.patrolSpeed
+            : config.patrolSpeed;
 
-        agent.speed =
-    aiManager != null &&
-    aiManager.Runtime != null
-        ? aiManager.Runtime.patrolSpeed
-        : investigationSpeed;
+        investigating = false;
+
+        agent.speed = patrolSpeed;
         agent.isStopped = false;
 
         if (!agent.SetDestination(position))
         {
-            investigating = false;
-
             Debug.LogWarning(
                 "THE UNKNOWN could not find a path to the sound."
             );
-
             return;
         }
+
+        investigating = true;
 
         Debug.Log(
             "THE UNKNOWN is investigating a sound."
