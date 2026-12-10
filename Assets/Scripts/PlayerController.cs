@@ -20,6 +20,10 @@ public class PlayerController : MonoBehaviour
     public bool sprintButtonHeld;
     public bool crouchButtonHeld;
 
+    [Header("Stamina Connection")]
+    public bool CanSprint = true;
+    public bool IsRunning { get; private set; }
+
     private CharacterController controller;
     private float cameraPitch;
 
@@ -83,16 +87,21 @@ public class PlayerController : MonoBehaviour
 
         movement = Vector3.ClampMagnitude(movement, 1f);
 
-        bool hasMovement = movement.sqrMagnitude > 0.01f;
+        bool hasMovement =
+            movement.sqrMagnitude > 0.01f;
 
         bool crouching =
-            crouchButtonHeld || Input.GetKey(KeyCode.C);
+            crouchButtonHeld ||
+            Input.GetKey(KeyCode.C);
 
         bool running =
+            CanSprint &&
             !crouching &&
             hasMovement &&
             (sprintButtonHeld ||
              Input.GetKey(KeyCode.LeftShift));
+
+        IsRunning = running;
 
         float currentSpeed = moveSpeed;
 
