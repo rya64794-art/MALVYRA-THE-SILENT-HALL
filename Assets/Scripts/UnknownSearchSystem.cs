@@ -12,6 +12,7 @@ public class UnknownSearchSystem : MonoBehaviour
     [Header("Search Settings")]
     public float searchRadius = 5f;
     public float searchInterval = 2f;
+    public float arrivalDistance = 1f;
 
     private Vector3 searchCenter;
     private float searchTimer;
@@ -20,7 +21,9 @@ public class UnknownSearchSystem : MonoBehaviour
 
     public void StartSearch(Vector3 lastKnownPosition)
     {
-        if (agent == null || config == null)
+        if (agent == null ||
+            config == null ||
+            !agent.isOnNavMesh)
             return;
 
         searchCenter = lastKnownPosition;
@@ -28,18 +31,26 @@ public class UnknownSearchSystem : MonoBehaviour
         intervalTimer = 0f;
         searching = true;
 
+        agent.isStopped = false;
         agent.speed = config.patrolSpeed;
+
         PickSearchPosition();
     }
 
     private void Update()
     {
-        if (!searching)
+        if (!searching || agent == null)
             return;
+
+        if (!agent.isOnNavMesh)
+        {
+            StopSearch();
+            return;
+        }
 
         if (vision != null && vision.CanSeePlayer)
         {
-            searching = false;
+            StopSearch();
             return;
         }
 
@@ -54,7 +65,8 @@ public class UnknownSearchSystem : MonoBehaviour
 
         if (intervalTimer <= 0f &&
             !agent.pathPending &&
-            agent.remainingDistance <= 1f)
+            (!agent.hasPath ||
+             agent.remainingDistance <= arrivalDistance))
         {
             PickSearchPosition();
         }
@@ -62,19 +74,30 @@ public class UnknownSearchSystem : MonoBehaviour
 
     private void PickSearchPosition()
     {
-        Vector2 randomPoint =
-            Random.insideUnitCircle * searchRadius;
-
-        Vector3 target = searchCenter +
-            new Vector3(randomPoint.x, 0f, randomPoint.y);
-
-        if (NavMesh.SamplePosition(
-            target,
-            out NavMeshHit hit,
-            searchRadius,
-            NavMesh.AllAreas))
+        for (int i = 0; i < 5; i++)
         {
-            agent.SetDestination(hit.position);
+            Vector2 randomPoint =
+                Random.insideUnitCircle * searchRadius;
+
+            Vector3 target = searchCenter +
+                new Vector3(
+                    randomPoint.x,
+                    0f,
+                    randomPoint.y
+                );
+
+            if (NavMesh.SamplePosition(
+                target,
+                out NavMeshHit hit,
+                searchRadius,
+                NavMesh.AllAreas))
+            {
+                if (agent.SetDestination(hit.position))
+                {
+                    intervalTimer = searchInterval;
+                    return;
+                }
+            }
         }
 
         intervalTimer = searchInterval;
@@ -84,7 +107,7 @@ public class UnknownSearchSystem : MonoBehaviour
     {
         searching = false;
 
-        if (agent != null)
+        if (agent != null && agent.isOnNavMesh)
             agent.ResetPath();
     }
 
