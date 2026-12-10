@@ -8,6 +8,7 @@ public class UnknownSearchSystem : MonoBehaviour
     public NavMeshAgent agent;
     public UnknownAIConfiguration config;
     public UnknownVisionSystem vision;
+    public UnknownAIManager aiManager;
 
     [Header("Search Settings")]
     public float searchRadius = 5f;
@@ -27,12 +28,24 @@ public class UnknownSearchSystem : MonoBehaviour
             return;
 
         searchCenter = lastKnownPosition;
-        searchTimer = config.searchDuration;
+
+        float duration =
+            aiManager != null &&
+            aiManager.Runtime != null
+                ? aiManager.Runtime.searchDuration
+                : config.searchDuration;
+
+        searchTimer = duration;
         intervalTimer = 0f;
         searching = true;
 
         agent.isStopped = false;
-        agent.speed = config.patrolSpeed;
+
+        agent.speed =
+            aiManager != null &&
+            aiManager.Runtime != null
+                ? aiManager.Runtime.patrolSpeed
+                : config.patrolSpeed;
 
         PickSearchPosition();
     }
