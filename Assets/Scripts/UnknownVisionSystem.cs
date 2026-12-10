@@ -12,6 +12,7 @@ public class UnknownVisionSystem : MonoBehaviour
     public float fieldOfView = 100f;
 
     public float eyeHeight = 1.6f;
+    public float minimumDistance = 0.5f;
 
     [Header("Detection")]
     public LayerMask obstacleMask;
@@ -29,7 +30,9 @@ public class UnknownVisionSystem : MonoBehaviour
     {
         CanSeePlayer = false;
 
-        if (player == null || config == null)
+        if (player == null ||
+            !player.gameObject.activeInHierarchy ||
+            config == null)
             return;
 
         if (HidingController.IsPlayerHidden)
@@ -42,10 +45,10 @@ public class UnknownVisionSystem : MonoBehaviour
             player.position + Vector3.up;
 
         Vector3 direction = target - origin;
-
         float distance = direction.magnitude;
 
-        if (distance > config.detectionRange)
+        if (distance < minimumDistance ||
+            distance > config.detectionRange)
             return;
 
         float angle = Vector3.Angle(
@@ -60,7 +63,8 @@ public class UnknownVisionSystem : MonoBehaviour
             origin,
             direction.normalized,
             distance,
-            obstacleMask))
+            obstacleMask,
+            QueryTriggerInteraction.Ignore))
             return;
 
         CanSeePlayer = true;
