@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -49,13 +48,43 @@ public class UnknownAIManager : MonoBehaviour
             3
         );
 
-        if (config != null)
-        {
-            Runtime = config.CreateRuntime(difficulty);
-        }
+        ApplyDifficulty(difficulty);
 
         initialized = true;
         ChangeState(AIState.Patrol);
+    }
+
+    public void ApplyDifficulty(int difficulty)
+    {
+        if (config == null)
+        {
+            Debug.LogWarning(
+                "Unknown AI Configuration is missing."
+            );
+            return;
+        }
+
+        difficulty = Mathf.Clamp(difficulty, 0, 3);
+
+        Runtime = config.CreateRuntime(difficulty);
+
+        if (agent != null)
+        {
+            switch (CurrentState)
+            {
+                case AIState.Chase:
+                    agent.speed = Runtime.chaseSpeed;
+                    break;
+
+                default:
+                    agent.speed = Runtime.patrolSpeed;
+                    break;
+            }
+        }
+
+        Debug.Log(
+            "THE UNKNOWN difficulty applied: " + difficulty
+        );
     }
 
     private void Update()
@@ -113,7 +142,7 @@ public class UnknownAIManager : MonoBehaviour
             case AIState.Chase:
                 agent.speed = Runtime != null
                     ? Runtime.chaseSpeed
-                    : (config != null ? config.chaseSpeed : 3.5f);
+                    : 3.5f;
                 break;
 
             case AIState.Search:
@@ -122,7 +151,6 @@ public class UnknownAIManager : MonoBehaviour
                 break;
 
             case AIState.Investigate:
-                // HearPlayerSound handles the sound destination.
                 break;
         }
     }
