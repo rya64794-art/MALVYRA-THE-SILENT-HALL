@@ -50,10 +50,10 @@ public class UnknownPatrolSystem : MonoBehaviour
 
     private void Update()
     {
-        if (!patrolling || agent == null)
+        if (!patrolling)
             return;
 
-        if (!agent.isOnNavMesh)
+        if (agent == null || !agent.isOnNavMesh)
         {
             StopPatrol();
             return;
@@ -72,15 +72,24 @@ public class UnknownPatrolSystem : MonoBehaviour
             return;
         }
 
-        if (!agent.pathPending &&
-            agent.hasPath &&
-            agent.remainingDistance <= arrivalDistance)
+        if (agent.pathPending)
+            return;
+
+        if (agent.pathStatus ==
+            NavMeshPathStatus.PathInvalid)
+        {
+            MoveToNextPoint();
+            return;
+        }
+
+        if (agent.hasPath &&
+            agent.remainingDistance <=
+            Mathf.Max(0.1f, arrivalDistance))
         {
             waiting = true;
             waitTimer = Mathf.Max(0f, waitTime);
         }
-        else if (!agent.pathPending &&
-                 !agent.hasPath)
+        else if (!agent.hasPath)
         {
             MoveToNextPoint();
         }
@@ -108,7 +117,14 @@ public class UnknownPatrolSystem : MonoBehaviour
             if (point == null)
                 continue;
 
-            if (agent.SetDestination(point.position))
+            if (!NavMesh.SamplePosition(
+                point.position,
+                out NavMeshHit hit,
+                2f,
+                NavMesh.AllAreas))
+                continue;
+
+            if (agent.SetDestination(hit.position))
                 return;
         }
 
