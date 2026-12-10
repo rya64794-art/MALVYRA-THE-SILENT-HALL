@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 public class UnknownVisionSystem : MonoBehaviour
@@ -6,6 +5,7 @@ public class UnknownVisionSystem : MonoBehaviour
     [Header("References")]
     public Transform player;
     public UnknownAIConfiguration config;
+    public UnknownAIManager aiManager;
 
     [Header("Vision Settings")]
     [Range(10f, 180f)]
@@ -18,7 +18,6 @@ public class UnknownVisionSystem : MonoBehaviour
     public LayerMask obstacleMask;
 
     public Vector3 LastSeenPosition { get; private set; }
-
     public bool CanSeePlayer { get; private set; }
 
     private void Update()
@@ -47,8 +46,14 @@ public class UnknownVisionSystem : MonoBehaviour
         Vector3 direction = target - origin;
         float distance = direction.magnitude;
 
+        float detectionRange =
+            aiManager != null &&
+            aiManager.Runtime != null
+                ? aiManager.Runtime.detectionRange
+                : config.detectionRange;
+
         if (distance < minimumDistance ||
-            distance > config.detectionRange)
+            distance > detectionRange)
             return;
 
         float angle = Vector3.Angle(
@@ -76,3 +81,4 @@ public class UnknownVisionSystem : MonoBehaviour
         return LastSeenPosition;
     }
 }
+
