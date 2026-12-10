@@ -19,36 +19,48 @@ public class UnknownAIConfiguration : ScriptableObject
     public float searchDuration = 12f;
     public float memoryDuration = 8f;
 
-    public void ApplyDifficulty(int difficulty)
+    public void GetDifficultyValues(
+        int difficulty,
+        out float patrol,
+        out float chase,
+        out float detection,
+        out float hearing)
     {
         switch (difficulty)
         {
             case 0: // Story
-                patrolSpeed = 1f;
-                chaseSpeed = 2.5f;
-                detectionRange = 8f;
-                hearingRange = 10f;
+                patrol = 1f;
+                chase = 2.5f;
+                detection = 8f;
+                hearing = 10f;
                 break;
 
             case 1: // Normal
-                patrolSpeed = 1.5f;
-                chaseSpeed = 3.5f;
-                detectionRange = 12f;
-                hearingRange = 15f;
+                patrol = 1.5f;
+                chase = 3.5f;
+                detection = 12f;
+                hearing = 15f;
                 break;
 
             case 2: // Hard
-                patrolSpeed = 2f;
-                chaseSpeed = 4.5f;
-                detectionRange = 16f;
-                hearingRange = 20f;
+                patrol = 2f;
+                chase = 4.5f;
+                detection = 16f;
+                hearing = 20f;
                 break;
 
             case 3: // Nightmare
-                patrolSpeed = 2.5f;
-                chaseSpeed = 5f;
-                detectionRange = 20f;
-                hearingRange = 25f;
+                patrol = 2.5f;
+                chase = 5f;
+                detection = 20f;
+                hearing = 25f;
+                break;
+
+            default:
+                patrol = 1.5f;
+                chase = 3.5f;
+                detection = 12f;
+                hearing = 15f;
                 break;
         }
     }
