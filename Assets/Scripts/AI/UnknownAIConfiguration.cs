@@ -8,15 +8,24 @@ using UnityEngine;
 public class UnknownAIConfiguration : ScriptableObject
 {
     [Header("Movement")]
+    [Min(0.1f)]
     public float patrolSpeed = 1.5f;
+
+    [Min(0.1f)]
     public float chaseSpeed = 3.5f;
 
     [Header("Detection")]
+    [Min(0.1f)]
     public float detectionRange = 12f;
+
+    [Min(0.1f)]
     public float hearingRange = 15f;
 
     [Header("Search")]
+    [Min(0.1f)]
     public float searchDuration = 12f;
+
+    [Min(0.1f)]
     public float memoryDuration = 8f;
 
     public void GetDifficultyValues(
@@ -26,43 +35,42 @@ public class UnknownAIConfiguration : ScriptableObject
         out float detection,
         out float hearing)
     {
+        float patrolMultiplier = 1f;
+        float chaseMultiplier = 1f;
+        float detectionMultiplier = 1f;
+        float hearingMultiplier = 1f;
+
         switch (difficulty)
         {
             case 0:
-                patrol = 1f;
-                chase = 2.5f;
-                detection = 8f;
-                hearing = 10f;
+                patrolMultiplier = 0.75f;
+                chaseMultiplier = 0.75f;
+                detectionMultiplier = 0.65f;
+                hearingMultiplier = 0.65f;
                 break;
 
             case 1:
-                patrol = 1.5f;
-                chase = 3.5f;
-                detection = 12f;
-                hearing = 15f;
                 break;
 
             case 2:
-                patrol = 2f;
-                chase = 4.5f;
-                detection = 16f;
-                hearing = 20f;
+                patrolMultiplier = 1.25f;
+                chaseMultiplier = 1.25f;
+                detectionMultiplier = 1.3f;
+                hearingMultiplier = 1.35f;
                 break;
 
             case 3:
-                patrol = 2.5f;
-                chase = 5f;
-                detection = 20f;
-                hearing = 25f;
-                break;
-
-            default:
-                patrol = 1.5f;
-                chase = 3.5f;
-                detection = 12f;
-                hearing = 15f;
+                patrolMultiplier = 1.5f;
+                chaseMultiplier = 1.5f;
+                detectionMultiplier = 1.6f;
+                hearingMultiplier = 1.7f;
                 break;
         }
+
+        patrol = patrolSpeed * patrolMultiplier;
+        chase = chaseSpeed * chaseMultiplier;
+        detection = detectionRange * detectionMultiplier;
+        hearing = hearingRange * hearingMultiplier;
     }
 
     public UnknownAIRuntime CreateRuntime(int difficulty)
@@ -81,8 +89,8 @@ public class UnknownAIConfiguration : ScriptableObject
             chaseSpeed = chase,
             detectionRange = detection,
             hearingRange = hearing,
-            searchDuration = this.searchDuration,
-            memoryDuration = this.memoryDuration
+            searchDuration = Mathf.Max(0.1f, searchDuration),
+            memoryDuration = Mathf.Max(0.1f, memoryDuration)
         };
     }
 }
