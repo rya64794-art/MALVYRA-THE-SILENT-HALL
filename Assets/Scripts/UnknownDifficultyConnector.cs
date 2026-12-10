@@ -33,16 +33,36 @@ public class UnknownDifficultyConnector : MonoBehaviour
 
         difficulty = Mathf.Clamp(difficulty, 0, 3);
 
-        config.ApplyDifficulty(difficulty);
+        config.GetDifficultyValues(
+            difficulty,
+            out float patrolSpeed,
+            out float chaseSpeed,
+            out float detectionRange,
+            out float hearingRange
+        );
 
         if (agent != null)
         {
-            agent.speed = config.patrolSpeed;
+            agent.speed = patrolSpeed;
+        }
+
+        if (vision != null)
+        {
+            vision.enabled = true;
+        }
+
+        if (hearing != null)
+        {
+            hearing.enabled = true;
+            hearing.investigationSpeed = patrolSpeed;
         }
 
         Debug.Log(
             "THE UNKNOWN difficulty applied: " +
-            difficulty
+            difficulty +
+            " | Chase Speed: " + chaseSpeed +
+            " | Detection: " + detectionRange +
+            " | Hearing: " + hearingRange
         );
     }
 }
