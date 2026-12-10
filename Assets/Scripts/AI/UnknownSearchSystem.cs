@@ -22,30 +22,32 @@ public class UnknownSearchSystem : MonoBehaviour
 
     public void StartSearch(Vector3 lastKnownPosition)
     {
-        if (agent == null ||
-            config == null ||
-            !agent.isOnNavMesh)
+        if (agent == null || !agent.isOnNavMesh)
+            return;
+
+        bool hasRuntime =
+            aiManager != null &&
+            aiManager.Runtime != null;
+
+        if (!hasRuntime && config == null)
             return;
 
         searchCenter = lastKnownPosition;
 
-        float duration =
-            aiManager != null &&
-            aiManager.Runtime != null
-                ? aiManager.Runtime.searchDuration
-                : config.searchDuration;
+        float duration = hasRuntime
+            ? aiManager.Runtime.searchDuration
+            : config.searchDuration;
 
-        searchTimer = duration;
+        float patrolSpeed = hasRuntime
+            ? aiManager.Runtime.patrolSpeed
+            : config.patrolSpeed;
+
+        searchTimer = Mathf.Max(0.1f, duration);
         intervalTimer = 0f;
         searching = true;
 
         agent.isStopped = false;
-
-        agent.speed =
-            aiManager != null &&
-            aiManager.Runtime != null
-                ? aiManager.Runtime.patrolSpeed
-                : config.patrolSpeed;
+        agent.speed = patrolSpeed;
 
         PickSearchPosition();
     }
@@ -87,6 +89,9 @@ public class UnknownSearchSystem : MonoBehaviour
 
     private void PickSearchPosition()
     {
+        if (agent == null || !agent.isOnNavMesh)
+            return;
+
         for (int i = 0; i < 5; i++)
         {
             Vector2 randomPoint =
