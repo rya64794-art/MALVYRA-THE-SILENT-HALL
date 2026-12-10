@@ -1,21 +1,38 @@
+
 using UnityEngine;
 
 [RequireComponent(typeof(CharacterController))]
 public class PlayerController : MonoBehaviour
 {
+    [Header("Movement")]
     public float moveSpeed = 3f;
+    public float sprintMultiplier = 1.7f;
+    public float crouchSpeedMultiplier = 0.5f;
+
+    [Header("Camera")]
     public float lookSpeed = 0.12f;
     public Transform playerCamera;
+
+    [Header("Noise System")]
+    public PlayerNoiseController noiseController;
+
+    [Header("Mobile Controls")]
+    public bool sprintButtonHeld;
+    public bool crouchButtonHeld;
 
     private CharacterController controller;
     private float cameraPitch;
 
-    void Start()
+    private void Start()
     {
         controller = GetComponent<CharacterController>();
+
+        if (noiseController == null)
+            noiseController =
+                GetComponent<PlayerNoiseController>();
     }
 
-    void Update()
+    private void Update()
     {
         Vector3 movement = Vector3.zero;
 
@@ -25,8 +42,11 @@ public class PlayerController : MonoBehaviour
             {
                 if (touch.position.x < Screen.width * 0.5f)
                 {
-                    movement.x += touch.deltaPosition.x / 50f;
-                    movement.z += touch.deltaPosition.y / 50f;
+                    movement.x +=
+                        touch.deltaPosition.x / 50f;
+
+                    movement.z +=
+                        touch.deltaPosition.y / 50f;
                 }
                 else if (touch.phase == TouchPhase.Moved)
                 {
@@ -40,12 +60,18 @@ public class PlayerController : MonoBehaviour
                         touch.deltaPosition.y * lookSpeed;
 
                     cameraPitch = Mathf.Clamp(
-                        cameraPitch, -70f, 70f
+                        cameraPitch,
+                        -70f,
+                        70f
                     );
 
                     if (playerCamera != null)
+                    {
                         playerCamera.localRotation =
-                            Quaternion.Euler(cameraPitch, 0, 0);
+                            Quaternion.Euler(
+                                cameraPitch, 0, 0
+                            );
+                    }
                 }
             }
         }
@@ -55,6 +81,32 @@ public class PlayerController : MonoBehaviour
             movement.z = Input.GetAxis("Vertical");
         }
 
+        movement = Vector3.ClampMagnitude(movement, 1f);
+
+        bool hasMovement = movement.sqrMagnitude > 0.01f;
+
+        bool crouching =
+            crouchButtonHeld || Input.GetKey(KeyCode.C);
+
+        bool running =
+            !crouching &&
+            hasMovement &&
+            (sprintButtonHeld ||
+             Input.GetKey(KeyCode.LeftShift));
+
+        float currentSpeed = moveSpeed;
+
+        if (crouching)
+            currentSpeed *= crouchSpeedMultiplier;
+        else if (running)
+            currentSpeed *= sprintMultiplier;
+
+        if (noiseController != null)
+        {
+            noiseController.isRunning = running;
+            noiseController.isCrouching = crouching;
+        }
+
         Vector3 direction =
             transform.right * movement.x +
             transform.forward * movement.z;
@@ -62,7 +114,7 @@ public class PlayerController : MonoBehaviour
         direction = Vector3.ClampMagnitude(direction, 1f);
 
         controller.Move(
-            direction * moveSpeed * Time.deltaTime
+            direction * currentSpeed * Time.deltaTime
         );
 
         controller.Move(
