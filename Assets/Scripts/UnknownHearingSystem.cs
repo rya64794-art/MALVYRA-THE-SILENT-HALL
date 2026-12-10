@@ -10,6 +10,7 @@ public class UnknownHearingSystem : MonoBehaviour
 
     [Header("Hearing")]
     public float investigationSpeed = 2.5f;
+    public float arrivalDistance = 1f;
 
     private Vector3 soundPosition;
     private bool investigating;
@@ -21,6 +22,13 @@ public class UnknownHearingSystem : MonoBehaviour
         if (agent == null || config == null)
             return;
 
+        if (!agent.isOnNavMesh)
+            return;
+
+        soundStrength = Mathf.Clamp(
+            soundStrength, 0f, 1f
+        );
+
         float distance = Vector3.Distance(
             transform.position,
             position
@@ -29,16 +37,32 @@ public class UnknownHearingSystem : MonoBehaviour
         float effectiveRange =
             config.hearingRange * soundStrength;
 
-        if (distance > effectiveRange)
+        if (soundStrength <= 0f ||
+            distance > effectiveRange)
             return;
 
         soundPosition = position;
         investigating = true;
 
         agent.speed = investigationSpeed;
-        agent.SetDestination(soundPosition);
+        agent.isStopped = false;
 
-        Debug.Log("THE UNKNOWN is investigating a sound.");
+        bool pathFound = agent.SetDestination(
+            soundPosition
+        );
+
+        if (!pathFound)
+        {
+            investigating = false;
+            Debug.LogWarning(
+                "THE UNKNOWN could not find a path to the sound."
+            );
+            return;
+        }
+
+        Debug.Log(
+            "THE UNKNOWN is investigating a sound."
+        );
     }
 
     private void Update()
@@ -46,8 +70,15 @@ public class UnknownHearingSystem : MonoBehaviour
         if (!investigating || agent == null)
             return;
 
+        if (!agent.isOnNavMesh || !agent.hasPath &&
+            !agent.pathPending)
+        {
+            investigating = false;
+            return;
+        }
+
         if (!agent.pathPending &&
-            agent.remainingDistance <= 1f)
+            agent.remainingDistance <= arrivalDistance)
         {
             investigating = false;
         }
@@ -62,7 +93,9 @@ public class UnknownHearingSystem : MonoBehaviour
     {
         investigating = false;
 
-        if (agent != null)
+        if (agent != null && agent.isOnNavMesh)
+        {
             agent.ResetPath();
+        }
     }
 }
