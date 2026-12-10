@@ -7,6 +7,7 @@ public class UnknownPatrolSystem : MonoBehaviour
     [Header("References")]
     public NavMeshAgent agent;
     public UnknownAIConfiguration config;
+    public UnknownAIManager aiManager;
 
     [Header("Patrol Points")]
     public Transform[] patrolPoints;
@@ -33,9 +34,11 @@ public class UnknownPatrolSystem : MonoBehaviour
 
         agent.isStopped = false;
 
-        agent.speed = config != null
-            ? config.patrolSpeed
-            : 1.5f;
+        agent.speed =
+            aiManager != null &&
+            aiManager.Runtime != null
+                ? aiManager.Runtime.patrolSpeed
+                : (config != null ? config.patrolSpeed : 1.5f);
 
         MoveToNextPoint();
     }
