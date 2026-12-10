@@ -87,7 +87,9 @@ public class UnknownAIManager : MonoBehaviour
 
     private void Update()
     {
-        if (!initialized)
+        if (!initialized ||
+            agent == null ||
+            !agent.isOnNavMesh)
             return;
 
         if (vision != null && vision.CanSeePlayer)
@@ -133,14 +135,16 @@ public class UnknownAIManager : MonoBehaviour
         switch (newState)
         {
             case AIState.Patrol:
+                if (Runtime != null)
+                    agent.speed = Runtime.patrolSpeed;
+
                 if (patrol != null)
                     patrol.StartPatrol();
                 break;
 
             case AIState.Chase:
-                agent.speed = Runtime != null
-                    ? Runtime.chaseSpeed
-                    : 3.5f;
+                if (Runtime != null)
+                    agent.speed = Runtime.chaseSpeed;
                 break;
 
             case AIState.Search:
@@ -172,9 +176,7 @@ public class UnknownAIManager : MonoBehaviour
             vision.player != null)
         {
             lastKnownPosition = vision.player.position;
-
-            if (agent != null && agent.isOnNavMesh)
-                agent.SetDestination(lastKnownPosition);
+            agent.SetDestination(lastKnownPosition);
         }
         else
         {
@@ -200,24 +202,22 @@ public class UnknownAIManager : MonoBehaviour
     {
         if (!initialized ||
             hearing == null ||
-            agent == null ||
-            !agent.isOnNavMesh ||
+            Runtime == null ||
             CurrentState == AIState.Chase)
             return;
 
         strength = Mathf.Clamp01(strength);
 
-        float hearingRange = Runtime != null
-            ? Runtime.hearingRange
-            : (config != null ? config.hearingRange : 0f);
-
         float distance = Vector3.Distance(
-            hearing.transform.position,
+            transform.position,
             position
         );
 
+        float effectiveRange =
+            Runtime.hearingRange * strength;
+
         if (strength <= 0f ||
-            distance > hearingRange * strength)
+            distance > effectiveRange)
             return;
 
         lastKnownPosition = position;
