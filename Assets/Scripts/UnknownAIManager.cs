@@ -20,26 +20,39 @@ public class UnknownAIManager : MonoBehaviour
     public UnknownSearchSystem search;
     public UnknownPatrolSystem patrol;
 
-    [Header("Settings")]
-    public float chaseSpeed = 3.5f;
-
     public AIState CurrentState { get; private set; }
 
     private Vector3 lastKnownPosition;
+    private bool initialized;
 
     private void Start()
     {
+        if (agent == null)
+            agent = GetComponent<NavMeshAgent>();
+
+        if (agent == null)
+        {
+            Debug.LogError(
+                "THE UNKNOWN requires a NavMeshAgent."
+            );
+            enabled = false;
+            return;
+        }
+
+        initialized = true;
         ChangeState(AIState.Patrol);
     }
 
     private void Update()
     {
-        if (agent == null || vision == null)
+        if (!initialized)
             return;
 
-        if (vision.CanSeePlayer)
+        if (vision != null && vision.CanSeePlayer)
         {
-            lastKnownPosition = vision.GetLastSeenPosition();
+            lastKnownPosition =
+                vision.GetLastSeenPosition();
+
             ChangeState(AIState.Chase);
         }
 
@@ -61,17 +74,10 @@ public class UnknownAIManager : MonoBehaviour
 
     public void ChangeState(AIState newState)
     {
-        if (CurrentState == newState)
+        if (!initialized || CurrentState == newState)
             return;
 
-        if (patrol != null)
-            patrol.StopPatrol();
-
-        if (search != null)
-            search.StopSearch();
-
-        if (hearing != null)
-            hearing.StopInvestigation();
+        StopAllMovementSystems();
 
         CurrentState = newState;
 
@@ -83,22 +89,42 @@ public class UnknownAIManager : MonoBehaviour
                 break;
 
             case AIState.Chase:
-                if (agent != null)
-                    agent.speed = config != null
-                        ? config.chaseSpeed
-                        : chaseSpeed;
+                agent.speed = config != null
+                    ? config.chaseSpeed
+                    : 3.5f;
                 break;
 
             case AIState.Search:
                 if (search != null)
                     search.StartSearch(lastKnownPosition);
                 break;
+
+            case AIState.Investigate:
+                if (hearing != null)
+                    hearing.HearSound(
+                        lastKnownPosition, 1f
+                    );
+                break;
         }
+    }
+
+    private void StopAllMovementSystems()
+    {
+        if (patrol != null)
+            patrol.StopPatrol();
+
+        if (search != null)
+            search.StopSearch();
+
+        if (hearing != null)
+            hearing.StopInvestigation();
     }
 
     private void UpdateChase()
     {
-        if (vision.CanSeePlayer && vision.player != null)
+        if (vision != null &&
+            vision.CanSeePlayer &&
+            vision.player != null)
         {
             lastKnownPosition = vision.player.position;
             agent.SetDestination(lastKnownPosition);
@@ -117,24 +143,23 @@ public class UnknownAIManager : MonoBehaviour
 
     private void UpdateInvestigate()
     {
-        if (hearing == null || !hearing.IsInvestigating())
+        if (hearing == null ||
+            !hearing.IsInvestigating())
+        {
             ChangeState(AIState.Patrol);
+        }
     }
 
     public void HearPlayerSound(
         Vector3 position,
         float strength)
     {
-        if (hearing == null ||
+        if (!initialized ||
+            hearing == null ||
             CurrentState == AIState.Chase)
             return;
 
-        hearing.HearSound(position, strength);
-
-        if (hearing.IsInvestigating())
-        {
-            lastKnownPosition = position;
-            ChangeState(AIState.Investigate);
-        }
+        lastKnownPosition = position;
+        ChangeState(AIState.Investigate);
     }
 }
