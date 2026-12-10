@@ -46,7 +46,11 @@ public class UnknownHearingSystem : MonoBehaviour
 
         investigating = true;
 
-        agent.speed = investigationSpeed;
+        agent.speed =
+    aiManager != null &&
+    aiManager.Runtime != null
+        ? aiManager.Runtime.patrolSpeed
+        : investigationSpeed;
         agent.isStopped = false;
 
         if (!agent.SetDestination(position))
