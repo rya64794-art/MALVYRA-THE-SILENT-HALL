@@ -1,3 +1,4 @@
+
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -20,7 +21,6 @@ public class UnknownAIManager : MonoBehaviour
     public UnknownPatrolSystem patrol;
 
     public AIState CurrentState { get; private set; }
-
     public UnknownAIRuntime Runtime { get; private set; }
 
     private Vector3 lastKnownPosition;
@@ -37,18 +37,24 @@ public class UnknownAIManager : MonoBehaviour
             Debug.LogError(
                 "THE UNKNOWN requires a NavMeshAgent on a NavMesh."
             );
-
             enabled = false;
             return;
         }
 
-        int difficulty = Mathf.Clamp(
-            PlayerPrefs.GetInt("GameDifficulty", 1),
-            0,
-            3
-        );
+        int difficulty = DifficultyManager.Instance != null
+            ? (int)DifficultyManager.Instance.currentDifficulty
+            : PlayerPrefs.GetInt("GameDifficulty", 1);
 
         ApplyDifficulty(difficulty);
+
+        if (Runtime == null)
+        {
+            Debug.LogError(
+                "THE UNKNOWN configuration is missing."
+            );
+            enabled = false;
+            return;
+        }
 
         initialized = true;
         ChangeState(AIState.Patrol);
@@ -65,21 +71,13 @@ public class UnknownAIManager : MonoBehaviour
         }
 
         difficulty = Mathf.Clamp(difficulty, 0, 3);
-
         Runtime = config.CreateRuntime(difficulty);
 
         if (agent != null)
         {
-            switch (CurrentState)
-            {
-                case AIState.Chase:
-                    agent.speed = Runtime.chaseSpeed;
-                    break;
-
-                default:
-                    agent.speed = Runtime.patrolSpeed;
-                    break;
-            }
+            agent.speed = CurrentState == AIState.Chase
+                ? Runtime.chaseSpeed
+                : Runtime.patrolSpeed;
         }
 
         Debug.Log(
