@@ -1,0 +1,75 @@
+
+using UnityEngine;
+using UnityEngine.AI;
+using System.Collections;
+
+public class UnknownTeleportController : MonoBehaviour
+{
+    public Transform[] appearancePoints;
+    public NavMeshAgent agent;
+    public Renderer[] monsterRenderers;
+
+    public float disappearDuration = 3f;
+    public float cooldown = 12f;
+
+    private bool isTeleporting = false;
+
+    public void TeleportToNewLocation()
+    {
+        if (!isTeleporting)
+            StartCoroutine(TeleportSequence());
+    }
+
+    IEnumerator TeleportSequence()
+    {
+        if (appearancePoints == null ||
+            appearancePoints.Length == 0)
+            yield break;
+
+        isTeleporting = true;
+
+        SetVisible(false);
+
+        yield return new WaitForSeconds(
+            disappearDuration
+        );
+
+        int index = Random.Range(
+            0, appearancePoints.Length
+        );
+
+        Transform target = appearancePoints[index];
+
+        if (target != null)
+        {
+            if (agent != null)
+            {
+                agent.Warp(target.position);
+                transform.rotation = target.rotation;
+            }
+            else
+            {
+                transform.position = target.position;
+                transform.rotation = target.rotation;
+            }
+        }
+
+        SetVisible(true);
+
+        yield return new WaitForSeconds(cooldown);
+
+        isTeleporting = false;
+    }
+
+    void SetVisible(bool visible)
+    {
+        if (monsterRenderers == null)
+            return;
+
+        foreach (Renderer item in monsterRenderers)
+        {
+            if (item != null)
+                item.enabled = visible;
+        }
+    }
+}
