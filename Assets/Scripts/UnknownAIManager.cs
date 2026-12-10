@@ -22,8 +22,11 @@ public class UnknownAIManager : MonoBehaviour
 
     public AIState CurrentState { get; private set; }
 
+    public UnknownAIRuntime Runtime { get; private set; }
+
     private Vector3 lastKnownPosition;
     private bool initialized;
+    private bool hasState;
 
     private void Start()
     {
@@ -38,6 +41,17 @@ public class UnknownAIManager : MonoBehaviour
 
             enabled = false;
             return;
+        }
+
+        int difficulty = Mathf.Clamp(
+            PlayerPrefs.GetInt("GameDifficulty", 1),
+            0,
+            3
+        );
+
+        if (config != null)
+        {
+            Runtime = config.CreateRuntime(difficulty);
         }
 
         initialized = true;
@@ -75,12 +89,14 @@ public class UnknownAIManager : MonoBehaviour
 
     public void ChangeState(AIState newState)
     {
-        if (!initialized || CurrentState == newState)
+        if (!initialized ||
+            (hasState && CurrentState == newState))
             return;
 
         StopAllMovementSystems();
 
         CurrentState = newState;
+        hasState = true;
 
         if (agent == null || !agent.isOnNavMesh)
             return;
@@ -95,9 +111,9 @@ public class UnknownAIManager : MonoBehaviour
                 break;
 
             case AIState.Chase:
-                agent.speed = config != null
-                    ? config.chaseSpeed
-                    : 3.5f;
+                agent.speed = Runtime != null
+                    ? Runtime.chaseSpeed
+                    : (config != null ? config.chaseSpeed : 3.5f);
                 break;
 
             case AIState.Search:
