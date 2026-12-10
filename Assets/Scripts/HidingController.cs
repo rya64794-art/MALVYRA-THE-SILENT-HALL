@@ -3,6 +3,7 @@ using UnityEngine;
 
 public class HidingController : MonoBehaviour
 {
+    [Header("References")]
     public Transform player;
     public Transform hidingPoint;
     public GameObject hidingPanel;
@@ -14,8 +15,17 @@ public class HidingController : MonoBehaviour
 
     private CharacterController characterController;
     private PlayerController playerController;
+    private PlayerNoiseController noiseController;
+    private StaminaController staminaController;
 
-    void Start()
+    private bool characterWasEnabled;
+    private bool playerControllerWasEnabled;
+    private bool noiseWasEnabled;
+    private bool staminaWasEnabled;
+
+    private bool hiding;
+
+    private void Start()
     {
         if (player != null)
         {
@@ -24,6 +34,12 @@ public class HidingController : MonoBehaviour
 
             playerController =
                 player.GetComponent<PlayerController>();
+
+            noiseController =
+                player.GetComponent<PlayerNoiseController>();
+
+            staminaController =
+                player.GetComponent<StaminaController>();
         }
 
         if (hidingPanel != null)
@@ -32,24 +48,54 @@ public class HidingController : MonoBehaviour
 
     public void EnterHide()
     {
-        if (player == null || hidingPoint == null)
-            return;
-
-        if (IsPlayerHidden)
+        if (player == null ||
+            hidingPoint == null ||
+            hiding ||
+            IsPlayerHidden)
             return;
 
         previousPosition = player.position;
         previousRotation = player.rotation;
 
         if (characterController != null)
+        {
+            characterWasEnabled =
+                characterController.enabled;
+
             characterController.enabled = false;
+        }
+
+        if (playerController != null)
+        {
+            playerControllerWasEnabled =
+                playerController.enabled;
+
+            playerController.sprintButtonHeld = false;
+            playerController.crouchButtonHeld = false;
+
+            playerController.enabled = false;
+        }
+
+        if (noiseController != null)
+        {
+            noiseWasEnabled = noiseController.enabled;
+
+            noiseController.isRunning = false;
+            noiseController.isCrouching = false;
+
+            noiseController.enabled = false;
+        }
+
+        if (staminaController != null)
+        {
+            staminaWasEnabled = staminaController.enabled;
+            staminaController.enabled = false;
+        }
 
         player.position = hidingPoint.position;
         player.rotation = hidingPoint.rotation;
 
-        if (playerController != null)
-            playerController.enabled = false;
-
+        hiding = true;
         IsPlayerHidden = true;
 
         if (hidingPanel != null)
@@ -58,18 +104,28 @@ public class HidingController : MonoBehaviour
 
     public void ExitHide()
     {
-        if (player == null || !IsPlayerHidden)
+        if (player == null || !hiding)
             return;
+
+        if (characterController != null)
+            characterController.enabled = false;
 
         player.position = previousPosition;
         player.rotation = previousRotation;
 
         if (characterController != null)
-            characterController.enabled = true;
+            characterController.enabled = characterWasEnabled;
 
         if (playerController != null)
-            playerController.enabled = true;
+            playerController.enabled = playerControllerWasEnabled;
 
+        if (staminaController != null)
+            staminaController.enabled = staminaWasEnabled;
+
+        if (noiseController != null)
+            noiseController.enabled = noiseWasEnabled;
+
+        hiding = false;
         IsPlayerHidden = false;
 
         if (hidingPanel != null)
