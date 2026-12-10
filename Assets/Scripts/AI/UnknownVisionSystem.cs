@@ -14,6 +14,7 @@ public class UnknownVisionSystem : MonoBehaviour
 
     public float eyeHeight = 1.6f;
     public float minimumDistance = 0.5f;
+    public float playerTargetHeight = 1f;
 
     [Header("Detection")]
     public LayerMask obstacleMask;
@@ -37,33 +38,38 @@ public class UnknownVisionSystem : MonoBehaviour
         if (HidingController.IsPlayerHidden)
             return;
 
-        if ((aiManager == null ||
-             aiManager.Runtime == null) &&
-            config == null)
+        bool hasRuntime =
+            aiManager != null &&
+            aiManager.Runtime != null;
+
+        if (!hasRuntime && config == null)
             return;
 
         Vector3 origin =
-            transform.position + Vector3.up * eyeHeight;
+            transform.position +
+            Vector3.up * eyeHeight;
 
         Vector3 target =
-            player.position + Vector3.up;
+            player.position +
+            Vector3.up * playerTargetHeight;
 
         Vector3 direction = target - origin;
         float distance = direction.magnitude;
 
-        float detectionRange =
-            aiManager != null &&
-            aiManager.Runtime != null
-                ? aiManager.Runtime.detectionRange
-                : config.detectionRange;
+        float detectionRange = hasRuntime
+            ? aiManager.Runtime.detectionRange
+            : config.detectionRange;
 
         if (distance < minimumDistance ||
             distance > detectionRange)
             return;
 
+        Vector3 flatDirection =
+            new Vector3(direction.x, 0f, direction.z);
+
         float angle = Vector3.Angle(
             transform.forward,
-            direction
+            flatDirection
         );
 
         if (angle > fieldOfView * 0.5f)
@@ -84,5 +90,10 @@ public class UnknownVisionSystem : MonoBehaviour
     public Vector3 GetLastSeenPosition()
     {
         return LastSeenPosition;
+    }
+
+    public bool HasSeenPlayer()
+    {
+        return LastSeenPosition != Vector3.zero;
     }
 }
