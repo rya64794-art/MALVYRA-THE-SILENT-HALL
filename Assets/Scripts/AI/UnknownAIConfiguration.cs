@@ -81,8 +81,8 @@ public class UnknownAIConfiguration : ScriptableObject
             chaseSpeed = chase,
             detectionRange = detection,
             hearingRange = hearing,
-            searchDuration = searchDuration,
-            memoryDuration = memoryDuration
+            searchDuration = this.searchDuration,
+            memoryDuration = this.memoryDuration
         };
     }
 }
