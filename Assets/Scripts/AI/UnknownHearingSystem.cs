@@ -14,6 +14,7 @@ public class UnknownHearingSystem : MonoBehaviour
     public float arrivalDistance = 1f;
 
     private bool investigating;
+    private Vector3 soundPosition;
 
     public void HearSound(
         Vector3 position,
@@ -47,20 +48,36 @@ public class UnknownHearingSystem : MonoBehaviour
             distance > effectiveRange)
             return;
 
+        if (!NavMesh.SamplePosition(
+            position,
+            out NavMeshHit hit,
+            2f,
+            NavMesh.AllAreas))
+            return;
+
+        soundPosition = hit.position;
+
         float patrolSpeed = hasRuntime
             ? aiManager.Runtime.patrolSpeed
             : config.patrolSpeed;
 
-        investigating = false;
+        agent.speed = Mathf.Max(
+            0.1f,
+            investigationSpeed > 0f
+                ? investigationSpeed
+                : patrolSpeed
+        );
 
-        agent.speed = patrolSpeed;
         agent.isStopped = false;
 
-        if (!agent.SetDestination(position))
+        if (!agent.SetDestination(soundPosition))
         {
+            investigating = false;
+
             Debug.LogWarning(
-                "THE UNKNOWN could not find a path to the sound."
+                "THE UNKNOWN could not reach the sound."
             );
+
             return;
         }
 
@@ -73,18 +90,28 @@ public class UnknownHearingSystem : MonoBehaviour
 
     private void Update()
     {
-        if (!investigating || agent == null)
+        if (!investigating)
             return;
 
-        if (!agent.isOnNavMesh)
+        if (agent == null || !agent.isOnNavMesh)
         {
             investigating = false;
             return;
         }
 
-        if (!agent.pathPending &&
-            (!agent.hasPath ||
-             agent.remainingDistance <= arrivalDistance))
+        if (agent.pathPending)
+            return;
+
+        if (agent.pathStatus ==
+            NavMeshPathStatus.PathInvalid)
+        {
+            investigating = false;
+            return;
+        }
+
+        if (agent.hasPath &&
+            agent.remainingDistance <=
+            Mathf.Max(0.1f, arrivalDistance))
         {
             investigating = false;
         }
