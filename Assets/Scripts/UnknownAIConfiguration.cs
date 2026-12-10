@@ -28,28 +28,28 @@ public class UnknownAIConfiguration : ScriptableObject
     {
         switch (difficulty)
         {
-            case 0: // Story
+            case 0:
                 patrol = 1f;
                 chase = 2.5f;
                 detection = 8f;
                 hearing = 10f;
                 break;
 
-            case 1: // Normal
+            case 1:
                 patrol = 1.5f;
                 chase = 3.5f;
                 detection = 12f;
                 hearing = 15f;
                 break;
 
-            case 2: // Hard
+            case 2:
                 patrol = 2f;
                 chase = 4.5f;
                 detection = 16f;
                 hearing = 20f;
                 break;
 
-            case 3: // Nightmare
+            case 3:
                 patrol = 2.5f;
                 chase = 5f;
                 detection = 20f;
@@ -64,4 +64,35 @@ public class UnknownAIConfiguration : ScriptableObject
                 break;
         }
     }
+
+    public UnknownAIRuntime CreateRuntime(int difficulty)
+    {
+        GetDifficultyValues(
+            difficulty,
+            out float patrol,
+            out float chase,
+            out float detection,
+            out float hearing
+        );
+
+        return new UnknownAIRuntime
+        {
+            patrolSpeed = patrol,
+            chaseSpeed = chase,
+            detectionRange = detection,
+            hearingRange = hearing,
+            searchDuration = searchDuration,
+            memoryDuration = memoryDuration
+        };
+    }
+}
+
+public class UnknownAIRuntime
+{
+    public float patrolSpeed;
+    public float chaseSpeed;
+    public float detectionRange;
+    public float hearingRange;
+    public float searchDuration;
+    public float memoryDuration;
 }
