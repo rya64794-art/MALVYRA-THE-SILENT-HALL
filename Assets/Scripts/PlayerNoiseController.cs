@@ -4,19 +4,29 @@ using UnityEngine;
 public class PlayerNoiseController : MonoBehaviour
 {
     [Header("Noise Settings")]
+    [Min(0f)]
     public float walkingNoise = 4f;
+
+    [Min(0f)]
     public float runningNoise = 12f;
+
+    [Min(0f)]
     public float crouchingNoise = 1f;
 
     [Header("Player State")]
-    public bool isRunning = false;
-    public bool isCrouching = false;
+    public bool isRunning;
+    public bool isCrouching;
 
     [Header("AI Connection")]
     public UnknownAIManager aiManager;
 
     [Header("Sound Interval")]
+    [Min(0.1f)]
     public float noiseInterval = 0.5f;
+
+    [Header("Movement Detection")]
+    [Min(0f)]
+    public float minimumMovement = 0.05f;
 
     private float noiseTimer;
     private Vector3 lastNoisePosition;
@@ -43,24 +53,36 @@ public class PlayerNoiseController : MonoBehaviour
     private void Start()
     {
         lastNoisePosition = transform.position;
+        noiseTimer = 0f;
     }
 
     private void Update()
     {
-        noiseTimer -= Time.deltaTime;
+        if (HidingController.IsPlayerHidden)
+        {
+            lastNoisePosition = transform.position;
+            return;
+        }
 
         if (aiManager == null)
             return;
 
-        float movement =
-            Vector3.Distance(transform.position, lastNoisePosition);
+        noiseTimer -= Time.deltaTime;
 
-        if (movement < 0.05f || noiseTimer > 0f)
+        float movement = Vector3.Distance(
+            transform.position,
+            lastNoisePosition
+        );
+
+        if (movement < minimumMovement ||
+            noiseTimer > 0f)
             return;
 
         float maximumNoise = Mathf.Max(
             0.1f,
-            runningNoise
+            runningNoise,
+            walkingNoise,
+            crouchingNoise
         );
 
         float soundStrength = Mathf.Clamp01(
@@ -73,6 +95,10 @@ public class PlayerNoiseController : MonoBehaviour
         );
 
         lastNoisePosition = transform.position;
-        noiseTimer = Mathf.Max(0.1f, noiseInterval);
+
+        noiseTimer = Mathf.Max(
+            0.1f,
+            noiseInterval
+        );
     }
 }
