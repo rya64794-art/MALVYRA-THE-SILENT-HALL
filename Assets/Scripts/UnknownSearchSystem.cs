@@ -1,0 +1,95 @@
+
+using UnityEngine;
+using UnityEngine.AI;
+
+public class UnknownSearchSystem : MonoBehaviour
+{
+    [Header("References")]
+    public NavMeshAgent agent;
+    public UnknownAIConfiguration config;
+    public UnknownVisionSystem vision;
+
+    [Header("Search Settings")]
+    public float searchRadius = 5f;
+    public float searchInterval = 2f;
+
+    private Vector3 searchCenter;
+    private float searchTimer;
+    private float intervalTimer;
+    private bool searching;
+
+    public void StartSearch(Vector3 lastKnownPosition)
+    {
+        if (agent == null || config == null)
+            return;
+
+        searchCenter = lastKnownPosition;
+        searchTimer = config.searchDuration;
+        intervalTimer = 0f;
+        searching = true;
+
+        agent.speed = config.patrolSpeed;
+        PickSearchPosition();
+    }
+
+    private void Update()
+    {
+        if (!searching)
+            return;
+
+        if (vision != null && vision.CanSeePlayer)
+        {
+            searching = false;
+            return;
+        }
+
+        searchTimer -= Time.deltaTime;
+        intervalTimer -= Time.deltaTime;
+
+        if (searchTimer <= 0f)
+        {
+            StopSearch();
+            return;
+        }
+
+        if (intervalTimer <= 0f &&
+            !agent.pathPending &&
+            agent.remainingDistance <= 1f)
+        {
+            PickSearchPosition();
+        }
+    }
+
+    private void PickSearchPosition()
+    {
+        Vector2 randomPoint =
+            Random.insideUnitCircle * searchRadius;
+
+        Vector3 target = searchCenter +
+            new Vector3(randomPoint.x, 0f, randomPoint.y);
+
+        if (NavMesh.SamplePosition(
+            target,
+            out NavMeshHit hit,
+            searchRadius,
+            NavMesh.AllAreas))
+        {
+            agent.SetDestination(hit.position);
+        }
+
+        intervalTimer = searchInterval;
+    }
+
+    public void StopSearch()
+    {
+        searching = false;
+
+        if (agent != null)
+            agent.ResetPath();
+    }
+
+    public bool IsSearching()
+    {
+        return searching;
+    }
+}
