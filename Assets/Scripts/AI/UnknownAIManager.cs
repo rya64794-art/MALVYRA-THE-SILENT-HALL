@@ -20,12 +20,17 @@ public class UnknownAIManager : MonoBehaviour
     public UnknownSearchSystem search;
     public UnknownPatrolSystem patrol;
 
+    [Header("Chase Settings")]
+    [Min(0.05f)]
+    public float chaseUpdateInterval = 0.2f;
+
     public AIState CurrentState { get; private set; }
     public UnknownAIRuntime Runtime { get; private set; }
 
     private Vector3 lastKnownPosition;
     private bool initialized;
     private bool hasState;
+    private float chaseTimer;
 
     private void Start()
     {
@@ -37,6 +42,17 @@ public class UnknownAIManager : MonoBehaviour
             Debug.LogError(
                 "THE UNKNOWN requires a NavMeshAgent on a NavMesh."
             );
+
+            enabled = false;
+            return;
+        }
+
+        if (config == null)
+        {
+            Debug.LogError(
+                "THE UNKNOWN configuration is missing."
+            );
+
             enabled = false;
             return;
         }
@@ -49,9 +65,6 @@ public class UnknownAIManager : MonoBehaviour
 
         if (Runtime == null)
         {
-            Debug.LogError(
-                "THE UNKNOWN configuration is missing."
-            );
             enabled = false;
             return;
         }
@@ -67,6 +80,7 @@ public class UnknownAIManager : MonoBehaviour
             Debug.LogWarning(
                 "Unknown AI Configuration is missing."
             );
+
             return;
         }
 
@@ -102,16 +116,19 @@ public class UnknownAIManager : MonoBehaviour
 
         switch (CurrentState)
         {
+            case AIState.Patrol:
+                break;
+
+            case AIState.Investigate:
+                UpdateInvestigate();
+                break;
+
             case AIState.Chase:
                 UpdateChase();
                 break;
 
             case AIState.Search:
                 UpdateSearch();
-                break;
-
-            case AIState.Investigate:
-                UpdateInvestigate();
                 break;
         }
     }
@@ -142,17 +159,21 @@ public class UnknownAIManager : MonoBehaviour
                     patrol.StartPatrol();
                 break;
 
+            case AIState.Investigate:
+                if (Runtime != null)
+                    agent.speed = Runtime.patrolSpeed;
+                break;
+
             case AIState.Chase:
                 if (Runtime != null)
                     agent.speed = Runtime.chaseSpeed;
+
+                chaseTimer = 0f;
                 break;
 
             case AIState.Search:
                 if (search != null)
                     search.StartSearch(lastKnownPosition);
-                break;
-
-            case AIState.Investigate:
                 break;
         }
     }
@@ -171,17 +192,27 @@ public class UnknownAIManager : MonoBehaviour
 
     private void UpdateChase()
     {
-        if (vision != null &&
-            vision.CanSeePlayer &&
-            vision.player != null)
-        {
-            lastKnownPosition = vision.player.position;
-            agent.SetDestination(lastKnownPosition);
-        }
-        else
+        if (vision == null ||
+            vision.player == null ||
+            !vision.CanSeePlayer)
         {
             ChangeState(AIState.Search);
+            return;
         }
+
+        chaseTimer -= Time.deltaTime;
+
+        if (chaseTimer > 0f)
+            return;
+
+        lastKnownPosition = vision.player.position;
+
+        agent.SetDestination(lastKnownPosition);
+
+        chaseTimer = Mathf.Max(
+            0.05f,
+            chaseUpdateInterval
+        );
     }
 
     private void UpdateSearch()
@@ -228,6 +259,18 @@ public class UnknownAIManager : MonoBehaviour
         hearing.HearSound(position, strength);
 
         if (!hearing.IsInvestigating())
+        {
             ChangeState(AIState.Patrol);
+        }
+    }
+
+    public Vector3 GetLastKnownPosition()
+    {
+        return lastKnownPosition;
+    }
+
+    public bool IsInState(AIState state)
+    {
+        return CurrentState == state;
     }
 }
