@@ -1,0 +1,74 @@
+
+using UnityEngine;
+
+public class UnknownVisionSystem : MonoBehaviour
+{
+    [Header("References")]
+    public Transform player;
+    public UnknownAIConfiguration config;
+
+    [Header("Vision Settings")]
+    [Range(10f, 180f)]
+    public float fieldOfView = 100f;
+
+    public float eyeHeight = 1.6f;
+
+    [Header("Detection")]
+    public LayerMask obstacleMask;
+
+    public Vector3 LastSeenPosition { get; private set; }
+
+    public bool CanSeePlayer { get; private set; }
+
+    private void Update()
+    {
+        CheckPlayerVision();
+    }
+
+    private void CheckPlayerVision()
+    {
+        CanSeePlayer = false;
+
+        if (player == null || config == null)
+            return;
+
+        if (HidingController.IsPlayerHidden)
+            return;
+
+        Vector3 origin =
+            transform.position + Vector3.up * eyeHeight;
+
+        Vector3 target =
+            player.position + Vector3.up;
+
+        Vector3 direction = target - origin;
+
+        float distance = direction.magnitude;
+
+        if (distance > config.detectionRange)
+            return;
+
+        float angle = Vector3.Angle(
+            transform.forward,
+            direction
+        );
+
+        if (angle > fieldOfView * 0.5f)
+            return;
+
+        if (Physics.Raycast(
+            origin,
+            direction.normalized,
+            distance,
+            obstacleMask))
+            return;
+
+        CanSeePlayer = true;
+        LastSeenPosition = player.position;
+    }
+
+    public Vector3 GetLastSeenPosition()
+    {
+        return LastSeenPosition;
+    }
+}
