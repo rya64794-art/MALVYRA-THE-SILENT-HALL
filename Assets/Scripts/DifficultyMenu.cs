@@ -10,12 +10,22 @@ public class DifficultyMenu : MonoBehaviour
 
     public string gameScene = "Chapter1";
 
-    private DifficultyManager.Difficulty selectedDifficulty =
-        DifficultyManager.Difficulty.Normal;
+    private DifficultyManager.Difficulty selectedDifficulty;
 
     void Start()
     {
-        SelectNormal();
+        if (DifficultyManager.Instance != null)
+        {
+            selectedDifficulty =
+                DifficultyManager.Instance.currentDifficulty;
+        }
+        else
+        {
+            selectedDifficulty =
+                DifficultyManager.Difficulty.Normal;
+        }
+
+        RefreshSelectedMode();
     }
 
     public void SelectStory()
@@ -76,6 +86,28 @@ public class DifficultyMenu : MonoBehaviour
 
         if (descriptionText != null)
             descriptionText.text = description;
+    }
+
+    void RefreshSelectedMode()
+    {
+        switch (selectedDifficulty)
+        {
+            case DifficultyManager.Difficulty.Story:
+                SelectStory();
+                break;
+
+            case DifficultyManager.Difficulty.Hard:
+                SelectHard();
+                break;
+
+            case DifficultyManager.Difficulty.Nightmare:
+                SelectNightmare();
+                break;
+
+            default:
+                SelectNormal();
+                break;
+        }
     }
 
     public void StartGame()
