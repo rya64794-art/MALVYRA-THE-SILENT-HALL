@@ -8,6 +8,9 @@ public class UnknownVisionSystem : MonoBehaviour
     public UnknownAIConfiguration config;
     public UnknownAIManager aiManager;
 
+    [Tooltip("Sistem persembunyian pemain yang baru.")]
+    public PlayerHidingSystem playerHidingSystem;
+
     [Header("Vision Settings")]
     [Range(10f, 180f)]
     public float fieldOfView = 100f;
@@ -43,9 +46,19 @@ public class UnknownVisionSystem : MonoBehaviour
             !player.gameObject.activeInHierarchy)
             return;
 
-        if (HidingController.IsPlayerHidden)
+        // Periksa sistem persembunyian baru.
+        bool hiddenByNewSystem =
+            playerHidingSystem != null &&
+            playerHidingSystem.IsHiding;
+
+        // Tetap dukung sistem persembunyian lama.
+        bool hiddenByOldSystem =
+            HidingController.IsPlayerHidden;
+
+        if (hiddenByNewSystem || hiddenByOldSystem)
             return;
 
+        // Ambil konfigurasi AI.
         bool hasRuntime =
             aiManager != null &&
             aiManager.Runtime != null;
@@ -60,10 +73,12 @@ public class UnknownVisionSystem : MonoBehaviour
         if (detectionRange <= 0f)
             return;
 
+        // Posisi mata monster.
         Vector3 origin =
             transform.position +
             Vector3.up * eyeHeight;
 
+        // Titik yang dilihat pada pemain.
         Vector3 target =
             player.position +
             Vector3.up * playerTargetHeight;
@@ -75,6 +90,7 @@ public class UnknownVisionSystem : MonoBehaviour
             distance > detectionRange)
             return;
 
+        // Periksa sudut pandang horizontal.
         Vector3 flatDirection =
             new Vector3(direction.x, 0f, direction.z);
 
@@ -89,6 +105,7 @@ public class UnknownVisionSystem : MonoBehaviour
         if (angle > fieldOfView * 0.5f)
             return;
 
+        // Periksa apakah ada penghalang.
         if (Physics.Raycast(
             origin,
             direction.normalized,
@@ -97,7 +114,9 @@ public class UnknownVisionSystem : MonoBehaviour
             QueryTriggerInteraction.Ignore))
             return;
 
+        // Pemain berhasil terlihat.
         CanSeePlayer = true;
+
         LastSeenPosition = player.position;
         HasLastSeenPosition = true;
     }
