@@ -12,7 +12,12 @@ public class PlayerInteraction : MonoBehaviour
     public float interactionDistance = 3f;
     public KeyCode interactionKey = KeyCode.E;
 
+    [Header("Message Settings")]
+    public float messageDuration = 2.5f;
+
     private InteractableObject currentTarget;
+    private string statusMessage = "";
+    private float messageTimer = 0f;
 
     void Start()
     {
@@ -28,6 +33,9 @@ public class PlayerInteraction : MonoBehaviour
         {
             Interact();
         }
+
+        UpdateMessageTimer();
+        UpdateInteractionUI();
     }
 
     void DetectInteractable()
@@ -54,12 +62,19 @@ public class PlayerInteraction : MonoBehaviour
                 <InteractableObject>();
 
             if (target != null)
-            {
                 currentTarget = target;
-            }
         }
+    }
 
-        UpdateInteractionUI();
+    void UpdateMessageTimer()
+    {
+        if (messageTimer > 0f)
+        {
+            messageTimer -= Time.deltaTime;
+
+            if (messageTimer <= 0f)
+                statusMessage = "";
+        }
     }
 
     void UpdateInteractionUI()
@@ -67,10 +82,14 @@ public class PlayerInteraction : MonoBehaviour
         if (interactionText == null)
             return;
 
-        if (currentTarget != null)
+        if (!string.IsNullOrEmpty(statusMessage))
+        {
+            interactionText.text = statusMessage;
+        }
+        else if (currentTarget != null)
         {
             interactionText.text =
-                "PRESS E TO INTERACT";
+                currentTarget.GetInteractionPrompt();
         }
         else
         {
@@ -80,9 +99,25 @@ public class PlayerInteraction : MonoBehaviour
 
     public void Interact()
     {
-        if (currentTarget != null)
+        if (currentTarget == null)
+            return;
+
+        currentTarget.Interact();
+
+        if (!string.IsNullOrEmpty(
+            currentTarget.interactionFeedback))
         {
-            currentTarget.Interact();
+            ShowMessage(
+                currentTarget.interactionFeedback
+            );
+
+            currentTarget.interactionFeedback = "";
         }
+    }
+
+    public void ShowMessage(string message)
+    {
+        statusMessage = message;
+        messageTimer = messageDuration;
     }
 }
