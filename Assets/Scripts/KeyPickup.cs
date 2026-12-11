@@ -8,6 +8,11 @@ public class KeyPickup : InteractableObject
 
     private bool collected = false;
 
+    public override string GetInteractionPrompt()
+    {
+        return "PRESS E TO PICK UP KEY";
+    }
+
     public override void Interact()
     {
         if (collected)
@@ -18,13 +23,18 @@ public class KeyPickup : InteractableObject
 
         if (inventory == null)
         {
-            Debug.LogWarning("KEY INVENTORY BELUM DITEMUKAN!");
+            interactionFeedback =
+                "KEY INVENTORY NOT FOUND!";
             return;
         }
 
         inventory.AddKey(keyID);
 
         collected = true;
+
+        interactionFeedback =
+            "KEY ACQUIRED: " + keyID;
+
         gameObject.SetActive(false);
 
         Debug.Log("KUNCI BERHASIL DIAMBIL: " + keyID);
